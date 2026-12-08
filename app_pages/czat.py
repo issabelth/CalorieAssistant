@@ -12,9 +12,11 @@ TOOL_LABELS = {
     "sum_meal": ":material/restaurant: Sumowanie posiłku",
     "top_products": ":material/leaderboard: Ranking produktów",
     "search_products": ":material/search: Wyszukiwanie w bazie",
+    "rewrite_question": ":material/edit_note: Doprecyzowanie pytania",
 }
 MODES = {
-    "Agent": "Model sam wybiera narzędzia: liczy porcje, sumuje posiłki, robi rankingi.",
+    "Agent": "Model sam wybiera narzędzia: najpierw szuka w bazie, liczy porcje, "
+             "sumuje posiłki, robi rankingi.",
     "RAG": "Retriever pobiera k produktów, a model odpowiada tylko na ich podstawie.",
     "Bez RAG": "Sam model, bez bazy — do porównania, jak bardzo zgaduje.",
 }
@@ -37,6 +39,11 @@ with st.sidebar:
     st.segmented_control("Tryb", list(MODES), default="Agent", key="mode",
                          required=True)
     st.caption(MODES[st.session_state.mode])
+    if st.session_state.mode == "Agent":
+        st.toggle("Szacuj produkty spoza bazy", value=True, key="estimates",
+                  help="Najpierw zawsze szukam w bazie. Gdy produktu w niej nie ma, "
+                       "włączone: podaję szacunek z wiedzy modelu (wyraźnie oznaczony); "
+                       "wyłączone: odpowiadam, że produktu nie ma w bazie.")
     st.slider("Liczba pobieranych produktów (k)", 1, 8, 4, key="k",
               help="Ile produktów retriever przekazuje modelowi w trybie RAG "
                    "i w narzędziu wyszukiwania agenta.")
@@ -81,6 +88,10 @@ def render_body(msg: dict) -> None:
         with st.expander(f"Źródła ({len(sources)})", icon=":material/source:"):
             render_sources(sources, key=f"src_{msg['id']}")
     st.markdown(msg["content"])
+    if estimated := msg.get("estimated"):
+        st.caption(f":orange[:material/warning:] **Szacunek z wiedzy modelu, brak w bazie:** "
+                   f"{', '.join(estimated)}. Dla dokładnych wartości dopisz produkt "
+                   f"w zakładce „Baza produktów”.")
     if msg["role"] == "assistant" and msg.get("mode"):
         st.caption(f"Tryb: {msg['mode']}")
 
@@ -110,6 +121,7 @@ if prompt:
 
     tools = shared.tools()
     tools.search_k = k
+    tools.allow_estimates = st.session_state.get("estimates", True)
     reply = {"id": uuid.uuid4().hex, "role": "assistant", "mode": mode}
 
     with st.chat_message("assistant"):
@@ -127,7 +139,8 @@ if prompt:
                 label = (f"Agent użył narzędzi ({result.seconds:.1f} s)" if result.steps
                          else f"Odpowiedź bez narzędzi ({result.seconds:.1f} s)")
                 thinking.update(label=label, state="complete")
-            reply.update(content=result.answer, steps=result.steps, seconds=result.seconds)
+            reply.update(content=result.answer, steps=result.steps, seconds=result.seconds,
+                         estimated=result.estimated)
 
         elif mode == "RAG":
             with st.spinner("Szukam w bazie i odpowiadam…"):

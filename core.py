@@ -65,7 +65,7 @@ def embed(texts: list[str]) -> list[list[float]]:
 
 
 def chat(messages: list[dict], model: str = CHAT_MODEL, tools: list | None = None,
-         temperature: float = 0.0) -> dict:
+         temperature: float = 0.0, schema: dict | None = None) -> dict:
     payload = {
         "model": model,
         "messages": messages,
@@ -74,6 +74,8 @@ def chat(messages: list[dict], model: str = CHAT_MODEL, tools: list | None = Non
     }
     if tools:
         payload["tools"] = tools
+    if schema:
+        payload["format"] = schema  # odpowiedź w JSON zgodnym ze schematem
     response = requests.post(f"{OLLAMA_URL}/api/chat", json=payload, timeout=600)
     response.raise_for_status()
     return response.json()["message"]
@@ -190,14 +192,65 @@ def rag_answer(collection, question: str, k: int = 4, model: str = CHAT_MODEL):
 # Narzędzia agenta
 # ---------------------------------------------------------------------------
 
-class NutritionTools:
-    """Narzędzia, które model może wywołać. Liczby zawsze pochodzą z CSV,
-    a nie od modelu, żeby uniknąć zmyślonych wartości."""
+ESTIMATE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "is_food": {"type": "boolean"},
+        "name": {"type": "string"},
+        "kcal_100g": {"type": "number"},
+        "protein_100g": {"type": "number"},
+        "fat_100g": {"type": "number"},
+        "carbs_100g": {"type": "number"},
+        "portion_g": {"type": "number"},
+        "portion_desc": {"type": "string"},
+    },
+    "required": ["is_food", "name", "kcal_100g", "protein_100g", "fat_100g",
+                 "carbs_100g", "portion_g", "portion_desc"],
+}
 
-    def __init__(self, collection, df: pd.DataFrame, search_k: int = 4):
+
+class NutritionTools:
+    """Narzędzia, które model może wywołać.
+
+    Kolejność źródeł: najpierw baza (CSV + wyszukiwanie wektorowe), a dopiero
+    gdy produktu w niej nie ma — szacunek z ogólnej wiedzy modelu (jeśli
+    `allow_estimates`). Szacunek jest zawsze oznaczony w wyniku. Arytmetykę
+    (gramy, porcje, sumy) i tak liczy Python."""
+
+    def __init__(self, collection, df: pd.DataFrame, search_k: int = 4,
+                 allow_estimates: bool = True, model: str = CHAT_MODEL):
         self.collection = collection
         self.df = df.set_index("product_id")
         self.search_k = search_k
+        self.allow_estimates = allow_estimates
+        self.model = model
+        self._estimates: dict[str, dict | None] = {}  # pamięć szacunków w sesji
+
+    def _estimate(self, product: str) -> dict | None:
+        """Pyta model o typowe wartości na 100 g i typową porcję. Odpowiedź jest
+        wymuszona schematem JSON, a wartości sprawdzane pod kątem sensu.
+        Zwraca None, gdy to nie jedzenie albo wynik jest nieprawdopodobny."""
+        key = _normalize(product).strip()
+        if key in self._estimates:
+            return self._estimates[key]
+        reply = chat([
+            {"role": "system", "content": "Jesteś dietetykiem. Podajesz typowe, uśrednione "
+             "wartości odżywcze produktów na podstawie ogólnej wiedzy."},
+            {"role": "user", "content": f"Produkt: {product}. Podaj typowe wartości na 100 g "
+             "oraz typową porcję w gramach z krótkim opisem po polsku (np. '1 sztuka'). "
+             "Pole name: pełna polska nazwa produktu. Jeśli to nie jest jedzenie ani "
+             "napój, ustaw is_food=false."},
+        ], model=self.model, schema=ESTIMATE_SCHEMA)
+        try:
+            data = json.loads(reply.get("content", ""))
+            plausible = (data["is_food"]
+                         and 0 <= data["kcal_100g"] <= 900
+                         and all(0 <= data[k] <= 100 for k in ("protein_100g", "fat_100g", "carbs_100g"))
+                         and 1 <= data["portion_g"] <= 2000)
+        except (json.JSONDecodeError, KeyError, TypeError):
+            plausible = False
+        self._estimates[key] = data if plausible else None
+        return self._estimates[key]
 
     # -- pomocnicze ---------------------------------------------------------
 
@@ -238,13 +291,17 @@ class NutritionTools:
 
     def _nutrition(self, product: str, grams: float | None = None,
                    portions: float | None = None) -> dict:
+        estimated = False
         try:
-            pid, row, distance = self._resolve(product)
+            pid, row, distance = self._resolve(product)  # 1) baza (RAG)
         except ProductNotFound as exc:
             # Najbliższych kandydatów celowo nie przekazujemy modelowi: dla produktu
             # spoza bazy są przypadkowe (kebab -> serek wiejski) i model podawał je
             # jako "zamienniki".
-            return {"not_found": exc.query, "status": "brak produktu w bazie"}
+            row = self._estimate(exc.query) if self.allow_estimates else None  # 2) wiedza modelu
+            if row is None:
+                return {"not_found": exc.query, "status": "brak produktu w bazie"}
+            pid, distance, estimated = None, None, True
         note = None
         if grams not in (None, "", 0):
             grams = float(grams)
@@ -257,6 +314,7 @@ class NutritionTools:
         factor = grams / 100
         result = {
             "product_id": pid,
+            "source": "szacunek modelu — brak w bazie" if estimated else "baza produktów",
             "name": row["name"],
             "grams": round(grams, 1),
             "kcal": round(row["kcal_100g"] * factor),
@@ -264,6 +322,9 @@ class NutritionTools:
             "fat_g": round(row["fat_100g"] * factor, 1),
             "carbs_g": round(row["carbs_100g"] * factor, 1),
         }
+        if estimated:
+            del result["product_id"]
+            result["estimated"] = True
         if note:
             result["note"] = note
         if distance is not None:
@@ -294,6 +355,8 @@ class NutritionTools:
             "carbs_g": round(sum(p["carbs_g"] for p in parts), 1),
         }
         out = {"items": parts}
+        if estimated := [p["name"] for p in parts if p.get("estimated")]:
+            out["estimated_items"] = estimated
         if missing:
             names = [m["not_found"] for m in missing]
             out["missing"] = names
@@ -437,12 +500,16 @@ AGENT_SYSTEM = (
     "KAŻDE pytanie o kalorie lub składniki wymaga nowego wywołania narzędzia, "
     "także krótkie pytanie uzupełniające w trwającej rozmowie (np. 'a banan?'). "
     "Wcześniejsze odpowiedzi z rozmowy nie są źródłem danych. "
+    "Narzędzia same sprawdzają najpierw bazę, a gdy produktu w niej nie ma, zwracają "
+    "szacunek z wiedzy modelu z polem 'estimated': true. Przy takim produkcie napisz "
+    "wprost, że nie ma go w bazie i podajesz SZACUNEK z ogólnej wiedzy, i nie podawaj "
+    "dla niego ID. Gdy wynik ma 'estimated_items', zaznacz, które pozycje posiłku są "
+    "szacunkiem. Przy szacunku zaproponuj dopisanie produktu w zakładce 'Baza produktów'. "
     "Jeśli narzędzie zwróci 'not_found', powiedz, że tego produktu nie ma w bazie "
-    "i dlatego nie podasz jego kalorii; zaproponuj dopisanie go w zakładce "
-    "'Baza produktów'. Jeśli zwróci 'missing', podaj sumę z 'total_incomplete' "
+    "i nie podasz jego kalorii. Jeśli zwróci 'missing', podaj sumę z 'total_incomplete' "
     "i wyraźnie zaznacz, że jest niepełna, bo brakuje danych dla wymienionych produktów. "
     "Gdy w wyniku jest 'note' o przyjętej porcji, wspomnij o tym. "
-    "Na końcu podaj ID produktów w nawiasach kwadratowych."
+    "Na końcu podaj ID produktów z bazy w nawiasach kwadratowych."
 )
 
 
@@ -459,11 +526,50 @@ NO_TOOL_FALLBACK = (
 )
 
 
+CONDENSE_SYSTEM = (
+    "Przepisz OSTATNIE pytanie użytkownika tak, żeby było zrozumiałe bez wcześniejszej "
+    "rozmowy: uzupełnij brakujący produkt, ilość lub temat na podstawie rozmowy. "
+    "Jeśli pytanie jest już samodzielne albo nie dotyczy jedzenia, zwróć je bez zmian. "
+    "Zwróć TYLKO przepisane pytanie, bez odpowiedzi i bez liczb, których nie było w rozmowie.\n"
+    "Przykłady (po rozmowie o jajku):\n"
+    "'A banan?' -> 'Ile kalorii ma banan?'\n"
+    "'a 200 g?' -> 'Ile kalorii ma 200 g jajka?'\n"
+    "'Dzięki!' -> 'Dzięki!'\n"
+    "'Cześć' -> 'Cześć'"
+)
+
+
+def condense_question(history: list[dict], question: str, model: str = CHAT_MODEL) -> str:
+    """Technika 'condense question' z RAG: pytanie uzupełniające -> samodzielne."""
+    convo = "\n".join(f"{'Użytkownik' if m['role'] == 'user' else 'Asystent'}: {m['content']}"
+                      for m in history[-6:])
+    reply = chat([
+        {"role": "system", "content": CONDENSE_SYSTEM},
+        {"role": "user", "content": f"ROZMOWA:\n{convo}\n\nOSTATNIE PYTANIE: {question}"},
+    ], model=model).get("content", "").strip().strip('"„”')
+    return reply if 0 < len(reply) < 300 else question
+
+
 @dataclass
 class AgentResult:
     answer: str
     steps: list[dict] = field(default_factory=list)  # {"tool", "arguments", "result"}
     seconds: float = 0.0
+
+    @property
+    def estimated(self) -> list[str]:
+        """Produkty, dla których narzędzia użyły szacunku modelu zamiast bazy.
+        Liczone z wyników narzędzi, a nie z tekstu odpowiedzi — więc aplikacja
+        może to oznaczyć niezależnie od tego, czy model o tym wspomniał."""
+        names: list[str] = []
+        for step in self.steps:
+            try:
+                data = json.loads(step["result"])
+            except (json.JSONDecodeError, TypeError):
+                continue
+            items = data.get("items", [data]) if isinstance(data, dict) else []
+            names += [i["name"] for i in items if isinstance(i, dict) and i.get("estimated")]
+        return list(dict.fromkeys(names))
 
 
 def run_agent(tools: NutritionTools, question: str, history: list[dict] | None = None,
@@ -472,10 +578,24 @@ def run_agent(tools: NutritionTools, question: str, history: list[dict] | None =
     """Pętla agenta: model decyduje o narzędziach, Python je wykonuje,
     wynik wraca do modelu — tak jak w CampusGuide."""
     start = time.perf_counter()
-    messages = [{"role": "system", "content": AGENT_SYSTEM}]
-    messages += history or []
-    messages.append({"role": "user", "content": question})
+    tools.model = model  # szacunki spoza bazy liczy ten sam model co czat
     steps: list[dict] = []
+
+    # Pytanie uzupełniające ("A banan?") przepisujemy na samodzielne i dajemy
+    # agentowi BEZ historii. Z historią model naśladował poprzednie odpowiedzi
+    # zamiast wołać narzędzia (zmyślał liczby i ID), nawet po ponagleniu.
+    if history:
+        standalone = condense_question(history, question, model=model)
+        if standalone != question:
+            step = {"tool": "rewrite_question", "arguments": {"question": question},
+                    "result": standalone}
+            steps.append(step)
+            if on_step:
+                on_step(step)
+        question = standalone
+
+    messages = [{"role": "system", "content": AGENT_SYSTEM},
+                {"role": "user", "content": question}]
     nudged = False
 
     for _ in range(max_steps):
@@ -488,11 +608,12 @@ def run_agent(tools: NutritionTools, question: str, history: list[dict] | None =
             # poprzednie odpowiedzi z historii i zmyślał liczby oraz ID.
             # Jeśli w tej turze nie było żadnego narzędzia, odrzucamy odpowiedź
             # i raz prosimy wprost o użycie narzędzia.
-            if not steps and not nudged:
+            used_tools = [s for s in steps if s["tool"] != "rewrite_question"]
+            if not used_tools and not nudged:
                 nudged = True
                 messages.append({"role": "user", "content": NUDGE.format(question=question)})
                 continue
-            if not steps and re.search(r"\d", answer):
+            if not used_tools and re.search(r"\d", answer):
                 answer = NO_TOOL_FALLBACK
             return AgentResult(answer, steps, time.perf_counter() - start)
         messages.append(message)

@@ -82,9 +82,21 @@ Baza Chroma jest trwała (`PersistentClient`) i przelicza się tylko po zmianie 
 | `top_products(nutrient, category)` | Rankingi: „który nabiał ma najwięcej białka” |
 | `search_products(query, k)` | Ogólne pytania o bazę (wyszukiwanie semantyczne) |
 
-Kluczowa decyzja: **liczby zawsze liczy Python z CSV**, a model przekazuje tylko
+Kluczowa decyzja: **liczby zawsze liczy Python**, a model przekazuje tylko
 nazwę produktu i ilość. Model nie przepisuje więc wartości z kontekstu, co
 w zwykłym RAG bywa źródłem błędów.
+
+**Kolejność źródeł w trybie Agent** (np. „a ile kcal ma serek wiejski?”):
+
+1. *Doprecyzowanie pytania* — jeśli to pytanie uzupełniające w rozmowie, model
+   przepisuje je na samodzielne („A banan?” → „Ile kalorii ma banan?”).
+2. *Baza (RAG)* — narzędzie szuka produktu w Chroma (embeddingi bge-m3) i sprawdza
+   dopasowanie słowne; trafienie daje wartości z CSV i ID produktu.
+3. *Wiedza modelu* — gdy produktu nie ma w bazie, narzędzie prosi model o typowe
+   wartości na 100 g (odpowiedź wymuszona schematem JSON, sprawdzana pod kątem sensu).
+   Wynik ma znacznik `estimated`, a aplikacja pokazuje pod odpowiedzią ostrzeżenie
+   „Szacunek z wiedzy modelu, brak w bazie”. Przełącznik „Szacuj produkty spoza bazy”
+   w panelu bocznym wyłącza ten krok (wtedy agent odpowiada, że produktu nie ma).
 
 **Rozpoznawanie produktu (hybrydowe).** Sama odległość wektorowa nie odróżniała
 produktów spoza bazy: dla bge-m3 „cola” (brak w bazie) miała dystans 0.53, a „chleb”
@@ -120,11 +132,16 @@ zwraca `not_found`, a agent mówi, że produktu nie ma w bazie.
 - **Pytania uzupełniające omijały narzędzia:** na „a ile kcal ma serek wiejski?”
   po rozmowie o jajku model odpowiadał bez narzędzia, naśladując poprzednią
   odpowiedź z historii — zmyślał liczby i ID („35 kcal [P012]”, a P012 to płatki
-  owsiane). Reguła w prompcie nie pomogła (0/3). Ollama nie umie wymusić wywołania
-  narzędzia, więc zabezpieczenie jest w kodzie pętli agenta: odpowiedź bez żadnego
-  narzędzia jest odrzucana i model dostaje jedno ponaglenie. Po tej zmianie 12/12.
-  Wniosek: twarde reguły („liczby tylko z narzędzi”) lepiej egzekwować w kodzie niż
+  owsiane). Reguła w prompcie nie pomogła (0/3), a Ollama nie umie wymusić wywołania
+  narzędzia. Ponaglenie w kodzie pętli agenta pomogło tylko częściowo — po dodaniu
+  szacunków modelu znów przestało działać. Skuteczne okazało się przepisanie pytania
+  na samodzielne (technika *condense question*) i podanie go agentowi bez historii:
+  15/15 pytań uzupełniających z narzędziem. Wniosek: historia rozmowy potrafi
+  „nauczyć” mały model złego wzorca; twarde reguły lepiej egzekwować w kodzie niż
   w prompcie.
+- **Szacunek z wiedzy modelu musi oznaczać kod, nie model:** model nie zawsze pisał,
+  że wartość kebaba to szacunek. Dlatego aplikacja sama wykrywa znacznik `estimated`
+  w wynikach narzędzi i dodaje pod odpowiedzią ostrzeżenie.
 - **Model psuje nazwy** („Pierszeń z kurczaka”, „piza”, „chleb zytni”) — tolerancja
   literówek i usuwanie polskich znaków w dopasowaniu słownym to rozwiązuje.
 

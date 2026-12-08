@@ -1,4 +1,4 @@
-# Wyniki testów — 2026-12-08 19:00
+# Wyniki testów — 2026-12-08 19:08
 Model czatu: `qwen2.5:7b`, embeddingi: `bge-m3`, produktów w bazie: 40
 
 ## 1. Retriever (parafrazy)
@@ -69,70 +69,106 @@ Poprawnych: **33/33**
 ## 3. Agent
 ### Ile kalorii ma 200 g piersi z kurczaka?
 - Narzędzia: `calculate_nutrition({'product': 'piersi z kurczaka', 'grams': 200})`
-- Czas: 1.6 s
+- Szacunki modelu: —
+- Czas: 1.4 s
 
-200 gram piersi z kurczaka zawiera 196 kcal. [P017]
+200 gram piersi z kurczaka zawiera około 196 kalorii. ID produktu to P017.
 
 ### Ile kalorii ma jajko?
 - Narzędzia: `calculate_nutrition({'product': 'jajko', 'portions': 1})`
-- Czas: 1.5 s
+- Szacunki modelu: —
+- Czas: 1.4 s
 
-Jajko kurze ma 80 kcal w jednej sztuce (56 g). [P008]
+Jajko kurze ma 80 kcal w jednej sztuce (56 gramów). ID produktu to P008.
 
 ### Zjadłam owsiankę: 50 g płatków, 250 ml mleka i banana. Ile to kalorii?
-- Narzędzia: `sum_meal({'items': [{'grams': 50, 'product': 'płatki owsiane'}, {'grams': 250, 'product': 'mleko'}, {'product': 'banana'}]})`
-- Czas: 2.1 s
+- Narzędzia: `sum_meal({'items': [{'grams': 50, 'product': 'płatki owsiane'}, {'grams': 250, 'product': 'mleko'}, {'product': 'banan'}]})`
+- Szacunki modelu: —
+- Czas: 3.2 s
 
-Twoje posiłki zawierały 417 kalorii.
+Twoje posiłki zawierały około 417 kalorii. Zawartość makroskładników to:
+- Białko: 16.3 g
+- Tłuszcze: 8.9 g
+- Węglowodany: 69.3 g
+
+ID produktów z bazy: [P012, P006, P027].
 
 ### Na śniadanie: 2 kromki chleba żytniego, masło, 2 plastry szynki i pomidor. Podsumuj makro.
-- Narzędzia: `sum_meal({'items': [{'portions': 2, 'product': 'chleb zytni'}, {'product': 'masło'}, {'portions': 2, 'product': 'szynka'}, {'portions': 1, 'product': 'pomidor'}]})`
-- Czas: 4.4 s
+- Narzędzia: `sum_meal({'items': [{'portions': 2, 'product': 'chleb zytny'}, {'product': 'masło'}, {'portions': 2, 'product': 'szynka'}, {'portions': 2, 'product': 'pomidor'}]})`
+- Szacunki modelu: —
+- Czas: 7.1 s
 
-Twoje śniadanie zawiera następujące makroskładniki:
-- Kalorie: 282 kcal
-- Białka: 10.8 g
-- Tłuszcze: 10.3 g
-- Węglowodany: 35.3 g
+Posiłek zawiera następujące składniki:
+
+- Chleb żytni: 70 g, 154 kcal, 4.2 g białka, 1.0 g tłuszczy, 30.1 g węglowodanów
+- Masło: 10 g, 74 kcal, 0.1 g białka, 8.2 g tłuszczy, 0.1 g węglowodanów
+- Szynka: 30 g, 32 kcal, 5.4 g białka, 0.9 g tłuszczy, 0.4 g węglowodanów
+- Pomidor: 240 g, 43 kcal, 2.2 g białka, 0.5 g tłuszczy, 9.4 g węglowodanów
+
+Suma makroskładników:
+- Kalorie: 303 kcal
+- Białka: 11.9 g
+- Tłuszcze: 10.6 g
+- Węglowodany: 40.0 g
 
 ID produktów: [P009, P031, P018, P022]
 
 ### Który produkt z nabiału ma najwięcej białka?
 - Narzędzia: `top_products({'category': 'nabiał', 'nutrient': 'protein', 'n': 1})`
-- Czas: 2.3 s
+- Szacunki modelu: —
+- Czas: 1.8 s
 
-Produkt z nabiału, który ma najwięcej białka, to ser żółty gouda. W 100 gramach tego seru znajduje się 25 gramów białka. [P007]
+Produkt z nabiału, który ma najwięcej białka, to ser żółty gouda. W 100 gramach tego seru znajduje się 25.0 gram białka. ID produktu to P007.
+
+### Ile kalorii ma serek wiejski?
+- Narzędzia: `calculate_nutrition({'product': 'serek wiejski', 'grams': None, 'portions': None})`
+- Szacunki modelu: —
+- Czas: 1.6 s
+
+Serek wiejski zawiera około 194 kalorii w 200 gramach. ID produktu to P005. [P005]
 
 ### Ile kalorii ma kebab?
-- Narzędzia: `calculate_nutrition({'product': 'kebab'})`
-- Czas: 1.5 s
+- Narzędzia: `calculate_nutrition({'product': 'kebab', 'portions': 1})`
+- Szacunki modelu: Kebab z mięsem
+- Czas: 4.1 s
 
-Produkt kebab nie ma w bazie, więc nie mogę podać jego kalorii. Możesz dodać ten produkt w zakładce "Baza produktów".
+Kebab z mięsem zawiera około 375 kalorii w porcji 150 gramowej. ID produktu: [nie ma go w bazie]. Dodaj go do bazy w zakładce 'Baza produktów'.
 
 ### Zjadłam pizzę (2 kawałki) i wypiłam colę. Ile kalorii?
 - Narzędzia: `sum_meal({'items': [{'portions': 2, 'product': 'pizza'}, {'product': 'cola'}]})`
-- Czas: 3.0 s
+- Szacunki modelu: Cola
+- Czas: 4.0 s
 
-Suma jest NIEPEŁNA: liczy tylko produkty z bazy. Brak danych dla: cola.
+Twoje posiłki zawierały około 655 kalorii. Pizza margherita (2 × 1 kawałek z 8, 110 g) dodała 550 kalorii, a cola (1 butelka 250 g) około 105 kalorii. ID produktu pizzy to P040. Cola nie ma w bazie, więc szacunek jest podany z ogólnej wiedzy.
 
-Kalorie z pizzy: 550 kcal.
+### Ile kalorii ma długopis?
+- Narzędzia: `search_products({'query': 'długopis'})`
+- Szacunki modelu: —
+- Czas: 3.2 s
 
-Wpisz więcej informacji o colie lub dodaj ją do bazy produktów, aby uzyskać dokładną liczbę kalorii. [P040]
+Z podanych produktów nie ma długopisu w bazie. Najbliższe odpowiedniki to: szynka drobiowa (P018), mięso mielone wieprzowe (P019), ser żółty gouda (P007) i tortilla pszenna (P011). Nie ma informacji na temat kalorii długopisu.
 
 ## 4. Pytania uzupełniające
 Historia: „Ile kalorii ma jajko?” → odpowiedź o jajku.
 
 ### a ile kcal ma serek wiejski?
-- Narzędzia: `calculate_nutrition({'portions': 1, 'product': 'serek wiejski'})`
+- Narzędzia: `rewrite_question({'question': 'a ile kcal ma serek wiejski?'})`; `calculate_nutrition({'product': 'serek wiejski', 'grams': None, 'portions': None})`
 
-Serek wiejski ma 194 kcal w 200 gramach (lub w jednym opakowaniu). [P005]
+Serek wiejski zawiera około 194 kalorii w 200 gramach. [P005]
 
 ### A banan?
-- Narzędzia: `calculate_nutrition({'product': 'banan', 'portions': 1})`
+- Narzędzia: `rewrite_question({'question': 'A banan?'})`; `calculate_nutrition({'product': 'banan'})`
 
-Banany mają 107 kcal w jednym średnim bez skórki (120 g). [P027]
+Banany mają około 107 kcal w 120 gramowej porcji, czyli średnim bananem bez skórki. ID produktu to P027.
 
 ### A kebab?
-- Narzędzia: `search_products({'query': 'kebab'})`
+- Narzędzia: `rewrite_question({'question': 'A kebab?'})`; `calculate_nutrition({'product': 'kebab'})`
 
-Kebab nie jest w liście wyników. Możesz dodać kebab do bazy produktów, lub podaj jego skład i ilość, aby obliczyć kalorie.
+Kebab z mięsem ma około 375 kalorii w typowej porcji 150g.
+
+### Dzięki!
+- Narzędzia: **brak**
+
+Nie ma tu pytania dotyczącego jedzenia, więc odpowiedz jest prosta:
+
+Dziękuję! Jeśli masz jakieś pytania dotyczące wartości odżywczych produktów, sumowania posiłków lub znajdowania produktów, chętnie pomogę.

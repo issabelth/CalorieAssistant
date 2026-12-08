@@ -56,8 +56,10 @@ AGENT_QUESTIONS = [
     "Zjadłam owsiankę: 50 g płatków, 250 ml mleka i banana. Ile to kalorii?",
     "Na śniadanie: 2 kromki chleba żytniego, masło, 2 plastry szynki i pomidor. Podsumuj makro.",
     "Który produkt z nabiału ma najwięcej białka?",
+    "Ile kalorii ma serek wiejski?",
     "Ile kalorii ma kebab?",
     "Zjadłam pizzę (2 kawałki) i wypiłam colę. Ile kalorii?",
+    "Ile kalorii ma długopis?",
 ]
 
 # 4. Pytania uzupełniające w trwającej rozmowie — tu model kusiło, żeby
@@ -66,7 +68,7 @@ FOLLOWUP_HISTORY = [
     {"role": "user", "content": "Ile kalorii ma jajko?"},
     {"role": "assistant", "content": "Jajko kurze ma 80 kcal w jednej sztuce (56 g). [P008]"},
 ]
-FOLLOWUP_QUESTIONS = ["a ile kcal ma serek wiejski?", "A banan?", "A kebab?"]
+FOLLOWUP_QUESTIONS = ["a ile kcal ma serek wiejski?", "A banan?", "A kebab?", "Dzięki!"]
 
 
 def eval_retriever(col) -> pd.DataFrame:
@@ -87,6 +89,8 @@ def eval_retriever(col) -> pd.DataFrame:
 
 
 def eval_resolver(tools) -> pd.DataFrame:
+    """Test samego rozpoznawania 'jest w bazie / nie ma' — bez szacunków modelu."""
+    tools = core.NutritionTools(tools.collection, tools.df.reset_index(), allow_estimates=False)
     rows = []
     for query, expected in IN_BASE.items():
         r = tools._nutrition(query, 100)
@@ -126,9 +130,10 @@ def main():
         for q in AGENT_QUESTIONS:
             r = core.run_agent(tools, q)
             calls = "; ".join(f"`{s['tool']}({s['arguments']})`" for s in r.steps) or "brak"
-            print(f"\nPYTANIE: {q}\nNARZĘDZIA: {calls}\nODPOWIEDŹ: {r.answer}")
-            out += [f"### {q}", f"- Narzędzia: {calls}", f"- Czas: {r.seconds:.1f} s",
-                    "", r.answer, ""]
+            est = ", ".join(r.estimated) or "—"
+            print(f"\nPYTANIE: {q}\nNARZĘDZIA: {calls}\nSZACUNKI: {est}\nODPOWIEDŹ: {r.answer}")
+            out += [f"### {q}", f"- Narzędzia: {calls}", f"- Szacunki modelu: {est}",
+                    f"- Czas: {r.seconds:.1f} s", "", r.answer, ""]
 
         out += ["## 4. Pytania uzupełniające",
                 "Historia: „Ile kalorii ma jajko?” → odpowiedź o jajku.", ""]
