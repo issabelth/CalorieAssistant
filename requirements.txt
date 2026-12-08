@@ -1,0 +1,5 @@
+chromadb>=1.5
+streamlit>=1.68
+pandas
+requests
+tabulate

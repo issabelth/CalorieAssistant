@@ -1,0 +1,41 @@
+product_id,category,name,description,keywords,kcal_100g,protein_100g,fat_100g,carbs_100g,portion_g,portion_desc
+P001,nabiał,Jogurt grecki 10%,"Gęsty, tłusty jogurt typu greckiego. Dobry do śniadania z owocami i granolą.",jogurt grecki gęsty śniadanie kremowy,121,3.6,10.0,4.0,150,mały kubek
+P002,nabiał,Jogurt naturalny 2%,"Lekki jogurt naturalny bez cukru, rzadszy niż grecki. Baza do sosów i owsianki.",jogurt naturalny chudy lekki,60,4.3,2.0,6.2,180,kubek
+P003,nabiał,Skyr naturalny,"Islandzki serek o konsystencji gęstego jogurtu, bardzo dużo białka, prawie bez tłuszczu.",skyr białkowy wysokobiałkowy islandzki,63,11.0,0.2,4.0,150,kubek
+P004,nabiał,Twaróg półtłusty,"Biały ser twarogowy, kostka. Na kanapki, do pierogów, z rzodkiewką.",twaróg biały ser kostka półtłusty,133,18.7,4.7,3.7,50,plaster ok. 1/5 kostki
+P005,nabiał,Serek wiejski,"Ziarnisty serek z śmietanką, w kubeczku. Popularna przekąska białkowa.",serek wiejski ziarnisty cottage,97,11.0,5.0,2.0,200,opakowanie
+P006,nabiał,Mleko 2%,"Mleko krowie o zawartości tłuszczu 2%. Do kawy, owsianki, płatków.",mleko krowie kawa płatki,50,3.4,2.0,4.9,250,szklanka
+P007,nabiał,Ser żółty gouda,"Ser dojrzewający w plastrach, kaloryczny. Na kanapki i do zapiekanek.",ser żółty gouda plastry kanapka zapiekanka,356,25.0,27.0,2.0,20,plaster
+P008,nabiał,Jajko kurze,"Całe jajko kurze rozmiaru M. Na twardo, jajecznica, omlet.",jajko jaja jajecznica omlet na twardo,143,12.6,9.5,0.7,56,1 sztuka M
+P009,pieczywo,Chleb żytni razowy,"Ciemny chleb na zakwasie z mąki pełnoziarnistej, dużo błonnika.",chleb żytni razowy ciemny pełnoziarnisty zakwas,220,6.0,1.5,43.0,35,kromka
+P010,pieczywo,Bułka pszenna kajzerka,"Jasna bułka pszenna, chrupiąca skórka.",bułka kajzerka jasne pieczywo pszenne,296,9.0,3.0,57.0,50,1 sztuka
+P011,pieczywo,Tortilla pszenna,"Placek pszenny do wrapów i burrito, średnica ok. 25 cm.",tortilla wrap placek burrito,310,8.5,7.5,51.0,60,1 placek
+P012,zboża,Płatki owsiane górskie,"Suche płatki owsiane do owsianki. Waga przed ugotowaniem.",owsianka płatki owsiane śniadanie owies,370,13.0,7.0,59.0,50,porcja na owsiankę
+P013,zboża,Ryż biały (suchy),"Ryż biały długoziarnisty, waga przed ugotowaniem. Po ugotowaniu waga rośnie ok. 3 razy.",ryż biały suchy przed gotowaniem,350,7.0,0.7,78.0,75,porcja na obiad
+P014,zboża,Makaron pszenny (suchy),"Makaron z pszenicy durum, waga przed ugotowaniem.",makaron spaghetti penne suchy pszenny,355,12.5,1.5,71.0,80,porcja na obiad
+P015,zboża,Kasza gryczana (sucha),"Kasza gryczana prażona, waga przed ugotowaniem.",kasza gryczana sucha obiad,343,12.6,3.1,68.0,70,porcja na obiad
+P016,zboża,Granola z orzechami,"Chrupiące płatki zapiekane z miodem i orzechami. Bardzo kaloryczne mimo małej objętości.",granola musli chrupiące płatki orzechy miód,460,10.0,18.0,62.0,40,garść do jogurtu
+P017,mięso,Pierś z kurczaka (surowa),"Filet z piersi kurczaka bez skóry, waga surowa. Chude źródło białka.",kurczak filet pierś drób chude mięso,98,21.5,1.3,0.0,150,1 pojedynczy filet
+P018,mięso,Szynka drobiowa,"Wędlina z indyka lub kurczaka w plastrach.",szynka wędlina drobiowa indyk plastry kanapka,105,18.0,3.0,1.5,15,plaster
+P019,mięso,Mięso mielone wieprzowe,"Mielona łopatka wieprzowa, surowa. Do kotletów i sosu bolońskiego.",mielone wieprzowina kotlet bolońskie,254,16.0,21.0,0.0,100,porcja
+P020,ryby,Łosoś atlantycki (surowy),"Filet z łososia ze skórą, tłusta ryba bogata w omega-3.",łosoś ryba filet omega-3 tłusta ryba,201,20.0,13.0,0.0,125,1 kawałek
+P021,ryby,Tuńczyk w sosie własnym,"Tuńczyk z puszki, odsączony. Do sałatek i kanapek.",tuńczyk puszka ryba sałatka,116,26.0,1.0,0.0,120,puszka odsączona
+P022,warzywa,Pomidor,"Świeży pomidor średniej wielkości.",pomidor warzywo świeże sałatka,18,0.9,0.2,3.9,120,1 średni
+P023,warzywa,Ogórek świeży,"Ogórek zielony, prawie sama woda.",ogórek zielony świeży sałatka,14,0.7,0.1,2.9,150,1 średni
+P024,warzywa,Ziemniaki gotowane,"Ziemniaki ugotowane w wodzie, bez dodatków.",ziemniaki kartofle gotowane obiad,77,1.9,0.1,17.0,200,3 średnie
+P025,warzywa,Brokuł,"Brokuł świeży lub gotowany na parze.",brokuł brokuły zielone warzywo parze,34,2.8,0.4,7.0,150,porcja
+P026,warzywa,Awokado,"Dojrzałe awokado, miąższ bez pestki. Dużo zdrowego tłuszczu.",awokado guacamole tłuszcz roślinny,160,2.0,14.7,8.5,100,połowa owocu
+P027,owoce,Banan,"Średni banan bez skórki.",banan owoc przekąska słodki,89,1.1,0.3,23.0,120,1 średni bez skórki
+P028,owoce,Jabłko,"Średnie jabłko ze skórką.",jabłko owoc przekąska,52,0.3,0.2,14.0,180,1 średnie
+P029,owoce,Borówki amerykańskie,"Świeże borówki, dodatek do jogurtu i owsianki.",borówki jagody owoce leśne,57,0.7,0.3,14.5,100,garść
+P030,owoce,Truskawki,"Świeże truskawki.",truskawki owoce sezonowe,32,0.7,0.3,7.7,150,miseczka
+P031,tłuszcze,Masło 82%,"Masło extra do smarowania pieczywa.",masło smarowanie pieczywo tłuszcz,735,0.7,82.0,0.7,10,płaska łyżeczka na kromkę
+P032,tłuszcze,Oliwa z oliwek,"Oliwa extra virgin do sałatek i smażenia.",oliwa olej sałatka smażenie,884,0.0,100.0,0.0,10,łyżka
+P033,przekąski,Masło orzechowe,"Pasta z prażonych orzeszków ziemnych, bez dodatku cukru.",masło orzechowe pasta orzechowa orzeszki ziemne,600,25.0,50.0,14.0,15,łyżka
+P034,przekąski,Migdały,"Migdały naturalne, niesolone.",migdały orzechy przekąska,579,21.0,50.0,22.0,30,garść
+P035,przekąski,Czekolada gorzka 70%,"Czekolada deserowa z dużą zawartością kakao.",czekolada gorzka słodycze deser kakao,580,8.0,42.0,36.0,20,2 kostki
+P036,przekąski,Baton proteinowy,"Typowy baton białkowy z polewą, ok. 20 g białka w sztuce.",baton proteinowy białkowy siłownia przekąska,360,33.0,13.0,30.0,60,1 baton
+P037,napoje,Kawa z mlekiem (latte),"Kawa latte na mleku 2%, bez cukru, porcja z kawiarni.",kawa latte cappuccino mleko kawiarnia,42,2.8,1.6,4.2,300,średni kubek
+P038,napoje,Sok pomarańczowy,"Sok 100% z pomarańczy, bez dodatku cukru.",sok pomarańczowy napój owocowy,45,0.7,0.2,10.4,250,szklanka
+P039,dania,Pierogi ruskie,"Pierogi z farszem z ziemniaków i twarogu, gotowane.",pierogi ruskie obiad danie polskie,190,6.0,5.0,30.0,250,ok. 8 sztuk
+P040,dania,Pizza margherita,"Pizza na cienkim cieście z sosem pomidorowym i mozzarellą.",pizza margherita fast food kawałek,250,11.0,9.0,31.0,110,1 kawałek z 8
