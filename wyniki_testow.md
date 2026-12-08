@@ -1,4 +1,4 @@
-# Wyniki testów — 2026-12-08 17:38
+# Wyniki testów — 2026-12-08 19:00
 Model czatu: `qwen2.5:7b`, embeddingi: `bge-m3`, produktów w bazie: 40
 
 ## 1. Retriever (parafrazy)
@@ -69,28 +69,27 @@ Poprawnych: **33/33**
 ## 3. Agent
 ### Ile kalorii ma 200 g piersi z kurczaka?
 - Narzędzia: `calculate_nutrition({'product': 'piersi z kurczaka', 'grams': 200})`
-- Czas: 1.3 s
+- Czas: 1.6 s
 
 200 gram piersi z kurczaka zawiera 196 kcal. [P017]
 
 ### Ile kalorii ma jajko?
 - Narzędzia: `calculate_nutrition({'product': 'jajko', 'portions': 1})`
-- Czas: 1.2 s
+- Czas: 1.5 s
 
-Jajko kurze zawiera 80 kcal w jednej sztuce (56 gramów). [P008]
+Jajko kurze ma 80 kcal w jednej sztuce (56 g). [P008]
 
 ### Zjadłam owsiankę: 50 g płatków, 250 ml mleka i banana. Ile to kalorii?
-- Narzędzia: `sum_meal({'items': [{'grams': 50, 'product': 'płatki owsiane'}, {'grams': 250, 'product': 'mleko'}, {'product': 'banan'}]})`
-- Czas: 2.6 s
+- Narzędzia: `sum_meal({'items': [{'grams': 50, 'product': 'płatki owsiane'}, {'grams': 250, 'product': 'mleko'}, {'product': 'banana'}]})`
+- Czas: 2.1 s
 
-Twoje posiłki zawierały 417 kalorii, 16.3 gram białka, 8.9 gram tłuszczu i 69.3 gram cukrów. ID produktów: [P012, P006, P027].
+Twoje posiłki zawierały 417 kalorii.
 
 ### Na śniadanie: 2 kromki chleba żytniego, masło, 2 plastry szynki i pomidor. Podsumuj makro.
-- Narzędzia: `sum_meal({'items': [{'portions': 2, 'product': 'chleb zytny'}, {'product': 'masło'}, {'portions': 2, 'product': 'szynka'}, {'product': 'pomidor'}]})`
-- Czas: 3.3 s
+- Narzędzia: `sum_meal({'items': [{'portions': 2, 'product': 'chleb zytni'}, {'product': 'masło'}, {'portions': 2, 'product': 'szynka'}, {'portions': 1, 'product': 'pomidor'}]})`
+- Czas: 4.4 s
 
 Twoje śniadanie zawiera następujące makroskładniki:
-
 - Kalorie: 282 kcal
 - Białka: 10.8 g
 - Tłuszcze: 10.3 g
@@ -100,24 +99,40 @@ ID produktów: [P009, P031, P018, P022]
 
 ### Który produkt z nabiału ma najwięcej białka?
 - Narzędzia: `top_products({'category': 'nabiał', 'nutrient': 'protein', 'n': 1})`
-- Czas: 1.8 s
+- Czas: 2.3 s
 
-Produkt z nabiału, który ma najwięcej białka, to ser żółty gouda. W 100 gramach tego seru znajduje się 25.0 gram białka. [P007]
+Produkt z nabiału, który ma najwięcej białka, to ser żółty gouda. W 100 gramach tego seru znajduje się 25 gramów białka. [P007]
 
 ### Ile kalorii ma kebab?
 - Narzędzia: `calculate_nutrition({'product': 'kebab'})`
-- Czas: 1.2 s
+- Czas: 1.5 s
 
 Produkt kebab nie ma w bazie, więc nie mogę podać jego kalorii. Możesz dodać ten produkt w zakładce "Baza produktów".
 
 ### Zjadłam pizzę (2 kawałki) i wypiłam colę. Ile kalorii?
 - Narzędzia: `sum_meal({'items': [{'portions': 2, 'product': 'pizza'}, {'product': 'cola'}]})`
-- Czas: 2.3 s
+- Czas: 3.0 s
 
 Suma jest NIEPEŁNA: liczy tylko produkty z bazy. Brak danych dla: cola.
 
 Kalorie z pizzy: 550 kcal.
 
-Zaproszenie do dopisania produktu "cola" w zakładce "Baza produktów".
+Wpisz więcej informacji o colie lub dodaj ją do bazy produktów, aby uzyskać dokładną liczbę kalorii. [P040]
 
-ID produktu: P040 (Pizza margherita)
+## 4. Pytania uzupełniające
+Historia: „Ile kalorii ma jajko?” → odpowiedź o jajku.
+
+### a ile kcal ma serek wiejski?
+- Narzędzia: `calculate_nutrition({'portions': 1, 'product': 'serek wiejski'})`
+
+Serek wiejski ma 194 kcal w 200 gramach (lub w jednym opakowaniu). [P005]
+
+### A banan?
+- Narzędzia: `calculate_nutrition({'product': 'banan', 'portions': 1})`
+
+Banany mają 107 kcal w jednym średnim bez skórki (120 g). [P027]
+
+### A kebab?
+- Narzędzia: `search_products({'query': 'kebab'})`
+
+Kebab nie jest w liście wyników. Możesz dodać kebab do bazy produktów, lub podaj jego skład i ilość, aby obliczyć kalorie.

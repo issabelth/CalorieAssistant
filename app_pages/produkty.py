@@ -48,26 +48,30 @@ def validate(frame: pd.DataFrame) -> list[str]:
     return errors
 
 
+def save(frame: pd.DataFrame) -> None:
+    """Callback przycisku: wykonuje się PRZED kolejnym przebiegiem skryptu,
+    więc tabela narysuje się już z nowego CSV — bez st.rerun()."""
+    if errors := validate(frame):
+        st.session_state.save_errors = errors
+        return
+    frame = frame.fillna({"description": "", "keywords": "", "portion_desc": "porcja"})
+    frame.to_csv(core.CSV_PATH, index=False)
+    # Edytor pamięta zmiany względem starej tabeli — po zapisie trzeba go
+    # wyczyścić, inaczej dodane wiersze nałożyłyby się drugi raz.
+    del st.session_state["products_editor"]
+    st.session_state.saved_notice = True
+
+
 next_id = f"P{len(df) + 1:03d}"
 changed = not edited.equals(df)
 
 with st.container(horizontal=True, vertical_alignment="center"):
-    save = st.button("Zapisz zmiany", icon=":material/save:", type="primary",
-                     disabled=not changed)
+    st.button("Zapisz zmiany", icon=":material/save:", type="primary",
+              disabled=not changed, on_click=save, args=(edited,))
     st.caption(f"{len(edited)} produktów · sugerowane ID nowego produktu: {next_id}")
 
-if save:
-    if errors := validate(edited):
-        for error in errors:
-            st.error(error, title="Nie zapisano")
-    else:
-        edited = edited.fillna({"description": "", "keywords": "", "portion_desc": "porcja"})
-        edited.to_csv(core.CSV_PATH, index=False)
-        # Edytor pamięta zmiany względem starej tabeli — po zapisie trzeba go
-        # wyczyścić, inaczej dodane wiersze nałożyłyby się drugi raz.
-        del st.session_state["products_editor"]
-        st.session_state.saved_notice = True
-        st.rerun()
+for error in st.session_state.pop("save_errors", []):
+    st.error(error, title="Nie zapisano")
 
 if st.session_state.pop("saved_notice", False):
     st.success("Baza wektorowa przeliczy się przy następnym pytaniu.", title="Zapisano zmiany")

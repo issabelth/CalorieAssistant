@@ -117,6 +117,14 @@ zwraca `not_found`, a agent mówi, że produktu nie ma w bazie.
   z colą (brak w bazie) była w polu `total`, model uznał, że „cola nie ma kalorii”.
   Pomogło dopisanie jednostek oraz zmiana pola na `total_incomplete` ze statusem
   „suma jest niepełna”. Wniosek: format wyniku narzędzia to też część promptu.
+- **Pytania uzupełniające omijały narzędzia:** na „a ile kcal ma serek wiejski?”
+  po rozmowie o jajku model odpowiadał bez narzędzia, naśladując poprzednią
+  odpowiedź z historii — zmyślał liczby i ID („35 kcal [P012]”, a P012 to płatki
+  owsiane). Reguła w prompcie nie pomogła (0/3). Ollama nie umie wymusić wywołania
+  narzędzia, więc zabezpieczenie jest w kodzie pętli agenta: odpowiedź bez żadnego
+  narzędzia jest odrzucana i model dostaje jedno ponaglenie. Po tej zmianie 12/12.
+  Wniosek: twarde reguły („liczby tylko z narzędzi”) lepiej egzekwować w kodzie niż
+  w prompcie.
 - **Model psuje nazwy** („Pierszeń z kurczaka”, „piza”, „chleb zytni”) — tolerancja
   literówek i usuwanie polskich znaków w dopasowaniu słownym to rozwiązuje.
 

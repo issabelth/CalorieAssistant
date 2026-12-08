@@ -434,12 +434,28 @@ AGENT_SYSTEM = (
     "Nigdy nie wymyślaj gramatury. "
     "Wszystkie liczby bierz WYŁĄCZNIE z wyników narzędzi. Nie podawaj żadnych "
     "wartości ani szacunków z własnej wiedzy. "
+    "KAŻDE pytanie o kalorie lub składniki wymaga nowego wywołania narzędzia, "
+    "także krótkie pytanie uzupełniające w trwającej rozmowie (np. 'a banan?'). "
+    "Wcześniejsze odpowiedzi z rozmowy nie są źródłem danych. "
     "Jeśli narzędzie zwróci 'not_found', powiedz, że tego produktu nie ma w bazie "
     "i dlatego nie podasz jego kalorii; zaproponuj dopisanie go w zakładce "
     "'Baza produktów'. Jeśli zwróci 'missing', podaj sumę z 'total_incomplete' "
     "i wyraźnie zaznacz, że jest niepełna, bo brakuje danych dla wymienionych produktów. "
     "Gdy w wyniku jest 'note' o przyjętej porcji, wspomnij o tym. "
     "Na końcu podaj ID produktów w nawiasach kwadratowych."
+)
+
+
+NUDGE = (
+    "Nie wywołano narzędzia, więc ta odpowiedź nie może zostać użyta. "
+    "Odpowiedz na pytanie: \"{question}\", wywołując odpowiednie narzędzie "
+    "(calculate_nutrition, sum_meal, top_products lub search_products). "
+    "Jeśli pytanie odnosi się do wcześniejszej rozmowy, ustal z niej, o jaki "
+    "produkt chodzi. Jeśli pytanie nie dotyczy jedzenia, odpowiedz krótko bez liczb."
+)
+NO_TOOL_FALLBACK = (
+    "Nie sprawdziłem tego w bazie, więc nie podam liczb. Zapytaj o konkretny "
+    "produkt lub posiłek, np. „Ile kalorii ma serek wiejski?”."
 )
 
 
@@ -460,13 +476,26 @@ def run_agent(tools: NutritionTools, question: str, history: list[dict] | None =
     messages += history or []
     messages.append({"role": "user", "content": question})
     steps: list[dict] = []
+    nudged = False
 
     for _ in range(max_steps):
         message = chat(messages, model=model, tools=TOOLS)
-        messages.append(message)
         calls = message.get("tool_calls") or []
         if not calls:
-            return AgentResult(message.get("content", ""), steps, time.perf_counter() - start)
+            answer = message.get("content", "")
+            # Zabezpieczenie: Ollama nie umie wymusić wywołania narzędzia, a przy
+            # pytaniach uzupełniających ("a serek wiejski?") model naśladował
+            # poprzednie odpowiedzi z historii i zmyślał liczby oraz ID.
+            # Jeśli w tej turze nie było żadnego narzędzia, odrzucamy odpowiedź
+            # i raz prosimy wprost o użycie narzędzia.
+            if not steps and not nudged:
+                nudged = True
+                messages.append({"role": "user", "content": NUDGE.format(question=question)})
+                continue
+            if not steps and re.search(r"\d", answer):
+                answer = NO_TOOL_FALLBACK
+            return AgentResult(answer, steps, time.perf_counter() - start)
+        messages.append(message)
 
         for call in calls:
             fn = call.get("function", {})

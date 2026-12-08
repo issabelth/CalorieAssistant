@@ -72,12 +72,17 @@ def render_message(msg: dict) -> None:
                     with st.status(TOOL_LABELS.get(step["tool"], step["tool"]),
                                    type="step", state="complete"):
                         st.markdown(step_detail(step))
-        if sources := msg.get("sources"):
-            with st.expander(f"Źródła ({len(sources)})", icon=":material/source:"):
-                render_sources(sources, key=f"src_{msg['id']}")
-        st.markdown(msg["content"])
-        if msg["role"] == "assistant" and msg.get("mode"):
-            st.caption(f"Tryb: {msg['mode']}")
+        render_body(msg)
+
+
+def render_body(msg: dict) -> None:
+    """Źródła, treść i tryb — wspólne dla historii i świeżej odpowiedzi."""
+    if sources := msg.get("sources"):
+        with st.expander(f"Źródła ({len(sources)})", icon=":material/source:"):
+            render_sources(sources, key=f"src_{msg['id']}")
+    st.markdown(msg["content"])
+    if msg["role"] == "assistant" and msg.get("mode"):
+        st.caption(f"Tryb: {msg['mode']}")
 
 
 st.title("Asystent kalorii")
@@ -138,5 +143,10 @@ if prompt:
                 ], model=model).get("content", "")
             reply.update(content=answer)
 
+        # Odpowiedź rysujemy od razu, bez st.rerun(): rerun działa przez wyjątek
+        # RerunException, na którym debugger Visual Studio zatrzymywał się przy
+        # każdej wiadomości. Przy następnym uruchomieniu skryptu odpowiedź
+        # narysuje się już z historii.
+        render_body(reply)
+
     messages += [user_msg, reply]
-    st.rerun()

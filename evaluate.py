@@ -60,6 +60,14 @@ AGENT_QUESTIONS = [
     "Zjadłam pizzę (2 kawałki) i wypiłam colę. Ile kalorii?",
 ]
 
+# 4. Pytania uzupełniające w trwającej rozmowie — tu model kusiło, żeby
+#    odpowiadać bez narzędzia, naśladując poprzednią odpowiedź z historii.
+FOLLOWUP_HISTORY = [
+    {"role": "user", "content": "Ile kalorii ma jajko?"},
+    {"role": "assistant", "content": "Jajko kurze ma 80 kcal w jednej sztuce (56 g). [P008]"},
+]
+FOLLOWUP_QUESTIONS = ["a ile kcal ma serek wiejski?", "A banan?", "A kebab?"]
+
 
 def eval_retriever(col) -> pd.DataFrame:
     rows = []
@@ -121,6 +129,14 @@ def main():
             print(f"\nPYTANIE: {q}\nNARZĘDZIA: {calls}\nODPOWIEDŹ: {r.answer}")
             out += [f"### {q}", f"- Narzędzia: {calls}", f"- Czas: {r.seconds:.1f} s",
                     "", r.answer, ""]
+
+        out += ["## 4. Pytania uzupełniające",
+                "Historia: „Ile kalorii ma jajko?” → odpowiedź o jajku.", ""]
+        for q in FOLLOWUP_QUESTIONS:
+            r = core.run_agent(tools, q, history=FOLLOWUP_HISTORY)
+            calls = "; ".join(f"`{s['tool']}({s['arguments']})`" for s in r.steps) or "**brak**"
+            print(f"\nUZUPEŁNIAJĄCE: {q}\nNARZĘDZIA: {calls}\nODPOWIEDŹ: {r.answer}")
+            out += [f"### {q}", f"- Narzędzia: {calls}", "", r.answer, ""]
 
     with open(core.BASE_DIR / "wyniki_testow.md", "w", encoding="utf-8") as f:
         f.write("\n".join(out))
