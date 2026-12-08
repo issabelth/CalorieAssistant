@@ -21,7 +21,11 @@ py -3.13 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Start aplikacji: dwuklik `start.bat` albo
+**Visual Studio:** otwórz `CalorieAssistant.sln` i naciśnij F5. Plikiem startowym
+jest `run_app.py`, a interpreterem środowisko `.venv`, więc działają punkty
+przerwania w `core.py` i `app_pages/`.
+
+Start aplikacji bez Visual Studio: dwuklik `start.bat` albo
 
 ```powershell
 .venv\Scripts\python.exe -m streamlit run streamlit_app.py
@@ -51,6 +55,8 @@ rozpoznawania produktów (w bazie / spoza bazy) i odpowiedzi agenta.
 | `data/produkty.csv` | Baza wiedzy: 40 produktów, wartości na 100 g, typowa porcja |
 | `core.py` | Embeddingi, Chroma, retriever, RAG, narzędzia i pętla agenta |
 | `streamlit_app.py` | Wejście aplikacji: sprawdzenie Ollamy, wybór modelu, nawigacja |
+| `run_app.py` | Start przez F5 w Visual Studio (`streamlit run` jako zwykły skrypt) |
+| `CalorieAssistant.sln`, `.pyproj` | Solucja i projekt Pythona dla Visual Studio |
 | `app_pages/czat.py` | Czat z trzema trybami: Agent / RAG / Bez RAG |
 | `app_pages/produkty.py` | Edycja bazy produktów w tabeli |
 | `evaluate.py` | Testy (odpowiednik sekcji 10–11 notebooka) |

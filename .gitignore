@@ -1,3 +1,6 @@
 .venv/
 chroma_db/
 __pycache__/
+.vs/
+*.pyproj.user
+PythonSettings.json
